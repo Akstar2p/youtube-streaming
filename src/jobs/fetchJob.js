@@ -1,11 +1,33 @@
 const cron = require("node-cron");
 const { fetchVideos } = require("../services/youtubeService");
 
+let task;
+
+// Start the cron job
 function startFetchJob() {
-  cron.schedule("*/10 * * * * *", async () => {
+  if (task) {
+    console.log("⚠️ Fetch job already running.");
+    return;
+  }
+
+  task = cron.schedule("*/10 * * * * *", async () => {
     console.log("⏳ Fetching latest videos...");
-    await fetchVideos("football"); // choose query
+    const result = await fetchVideos("official");
+
+    if (result?.stop) {
+      stopFetchJob();
+    }
   });
+
+  console.log("✅ Fetch job started.");
+}
+// Optional: stop the cron job manually
+function stopFetchJob() {
+  if (task) {
+    task.stop();
+    task = null;
+    console.log("🛑 Fetch job stopped.");
+  }
 }
 
-module.exports = { startFetchJob };
+module.exports = { startFetchJob, stopFetchJob };
